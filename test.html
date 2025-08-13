@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Jump Box Game!</title>
+  <style>
+    body {
+      background-color: #f0f8ff;
+      text-align: center;
+      font-family: sans-serif;
+    }
+
+    h1 {
+      color: #2c3e50;
+    }
+
+    canvas {
+      border: 3px solid #3498db;
+      background-color: #ffffff;
+      margin-top: 20px;
+    }
+
+    p {
+      font-size: 16px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <h1>Jump Box Game!</h1>
+  <p>By Zoe</p>
+
+  <canvas id="gameCanvas" width="600" height="200"></canvas>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const gravity = 1.2;
+
+    // 玩家
+    let player = {
+      x: 50,
+      y: 140,
+      width: 44,
+      height: 47,
+      velocityY: 0,
+      jumping: false
+    };
+
+    // 障碍物
+    let obstacle = {
+      x: 600,
+      y: 150,
+      width: 34,
+      height: 47,
+      speed: 5
+    };
+
+    // 载入雪碧图
+    const spriteImg = new Image();
+    spriteImg.src = 'images/default_100_percent/100-offline-sprite.png'; 
+
+    // 精灵坐标（从一张spritesheet中切）
+    let SPRITES = {
+      TREX_RUN: [
+        {x: 936, y: 2, width: 42, height: 47},
+        {x: 982, y: 2, width: 42, height: 47}
+      ],
+      TREX_JUMP: {x: 848, y: 2, width: 42, height: 47},
+      CACTUS: {x: 228, y: 2, width: 34, height: 47},
+      CLOUD: {x: 86, y: 2, width: 46, height: 14},
+      GROUND: {x: 2, y: 54, width: 1200, height: 14} // 原始地面很长
+    };
+
+    // 背景位置
+    let groundX = 0;
+    let cloudX = 0;
+
+    // 动画帧
+    let frameCount = 0;
+    let runFrameIndex = 0;
+
+    function drawBackground() {
+      // 云（慢速移动）
+      ctx.drawImage(spriteImg, SPRITES.CLOUD.x, SPRITES.CLOUD.y, SPRITES.CLOUD.width, SPRITES.CLOUD.height, cloudX, 20, SPRITES.CLOUD.width, SPRITES.CLOUD.height);
+      ctx.drawImage(spriteImg, SPRITES.CLOUD.x, SPRITES.CLOUD.y, SPRITES.CLOUD.width, SPRITES.CLOUD.height, cloudX + canvas.width, 20, SPRITES.CLOUD.width, SPRITES.CLOUD.height);
+      cloudX -= 1;
+      if (cloudX <= -canvas.width) cloudX = 0;
+
+      // 地面（快速移动）
+      ctx.drawImage(spriteImg, SPRITES.GROUND.x, SPRITES.GROUND.y, SPRITES.GROUND.width, SPRITES.GROUND.height, groundX, 197 - SPRITES.GROUND.height, SPRITES.GROUND.width, SPRITES.GROUND.height);
+      ctx.drawImage(spriteImg, SPRITES.GROUND.x, SPRITES.GROUND.y, SPRITES.GROUND.width, SPRITES.GROUND.height, groundX + SPRITES.GROUND.width, 197 - SPRITES.GROUND.height, SPRITES.GROUND.width, SPRITES.GROUND.height);
+      groundX -= obstacle.speed;
+      if (groundX <= -SPRITES.GROUND.width) groundX = 0;
+    }
+
+    function drawPlayer() {
+      let frame;
+      if (player.jumping) {
+        frame = SPRITES.TREX_JUMP;
+      } else {
+        frame = SPRITES.TREX_RUN[runFrameIndex];
+        frameCount++;
+        if (frameCount % 8 === 0) {
+          runFrameIndex = (runFrameIndex + 1) % SPRITES.TREX_RUN.length;
+        }
+      }
+      ctx.drawImage(spriteImg, frame.x, frame.y, frame.width, frame.height, player.x, player.y, player.width, player.height);
+    }
+
+    function drawObstacle() {
+      ctx.drawImage(spriteImg, SPRITES.CACTUS.x, SPRITES.CACTUS.y, SPRITES.CACTUS.width, SPRITES.CACTUS.height, obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+    }
+
+    function update() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      drawBackground();
+
+      // 重力
+      if (player.jumping) {
+        player.velocityY += gravity;
+        player.y += player.velocityY;
+
+        if (player.y >= 140) {
+          player.y = 140;
+          player.jumping = false;
+          player.velocityY = 0;
+          jumpFrameIndex = 0;
+        }
+      }
+
+      // 障碍物移动
+      obstacle.x -= obstacle.speed;
+      if (obstacle.x + obstacle.width < 0) {
+        obstacle.x = canvas.width + Math.random() * 200;
+      }
+
+      drawPlayer();
+      drawObstacle();
+
+      requestAnimationFrame(update);
+    }
+
+    // 跳跃
+    document.addEventListener('keydown', function (e) {
+      if (e.code === 'Space' && !player.jumping) {
+        player.jumping = true;
+        player.velocityY = -15;
+      }
+    });
+
+    update();
+  </script>
+</body>
+</html>
